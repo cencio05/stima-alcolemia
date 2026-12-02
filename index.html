@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Stima indicativa del tasso alcolemico (g/L) a partire da drink, orari, sesso, età, altezza e peso. Calcolo interamente nel browser."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f3ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Stima Alcolemia</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Stima Alcolemia</h1>
+      <p class="lead">
+        Una stima indicativa del tasso alcolemico, calcolata interamente sul tuo dispositivo.
+      </p>
+    </header>
+
+    <main class="layout">
+      <div class="inputs">
+        <section class="card" aria-labelledby="h-profile">
+          <h2 id="h-profile"><span class="step">1</span>Chi sei</h2>
+
+          <fieldset class="segmented" id="sex-group">
+            <legend>Sesso</legend>
+            <div class="segmented-options">
+              <label><input type="radio" name="sex" value="M" /><span>Uomo</span></label>
+              <label><input type="radio" name="sex" value="F" /><span>Donna</span></label>
+            </div>
+          </fieldset>
+
+          <div class="fields-3">
+            <div class="field">
+              <label for="age">Età</label>
+              <div class="input-unit">
+                <input id="age" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="30" />
+                <span aria-hidden="true">anni</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="height">Altezza</label>
+              <div class="input-unit">
+                <input id="height" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="175" />
+                <span aria-hidden="true">cm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="weight">Peso</label>
+              <div class="input-unit">
+                <input id="weight" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="70" />
+                <span aria-hidden="true">kg</span>
+              </div>
+            </div>
+          </div>
+          <div class="field-errors">
+            <p class="field-error" id="age-error" hidden></p>
+            <p class="field-error" id="height-error" hidden></p>
+            <p class="field-error" id="weight-error" hidden></p>
+          </div>
+          <p class="hint">I dati restano sul tuo dispositivo e non vengono salvati.</p>
+        </section>
+
+        <section class="card" aria-labelledby="h-when">
+          <h2 id="h-when"><span class="step">2</span>Quando hai bevuto</h2>
+          <div class="fields-2">
+            <div class="field">
+              <label for="start">Inizio</label>
+              <input id="start" type="time" required />
+            </div>
+            <div class="field">
+              <label for="end">Fine</label>
+              <input id="end" type="time" required />
+            </div>
+          </div>
+          <p class="session-summary" id="session-summary" aria-live="polite"></p>
+
+          <fieldset class="segmented" id="stomach-group">
+            <legend>Avevi mangiato?</legend>
+            <div class="segmented-options">
+              <label><input type="radio" name="stomach" value="fasting" checked /><span>A stomaco vuoto</span></label>
+              <label><input type="radio" name="stomach" value="fed" /><span>Dopo aver mangiato</span></label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="card" aria-labelledby="h-drinks">
+          <h2 id="h-drinks"><span class="step">3</span>Cosa hai bevuto</h2>
+          <p class="hint">Volume e gradazione di ogni drink si possono modificare.</p>
+          <ul class="drink-list" id="drink-list"></ul>
+          <button type="button" class="add-custom" id="add-custom">+ Aggiungi drink personalizzato</button>
+          <p class="drinks-total" id="drinks-total"></p>
+        </section>
+      </div>
+
+      <aside class="results" aria-labelledby="h-results">
+        <section class="card result-card" id="results">
+          <h2 id="h-results">Risultato</h2>
+
+          <p class="placeholder" id="result-placeholder"></p>
+
+          <div id="result-content" hidden>
+            <div class="now" aria-live="polite">
+              <p class="now-label">Tasso stimato adesso</p>
+              <p class="now-range"><span id="now-range"></span> <span class="unit">g/L</span></p>
+              <p class="now-central">stima centrale <strong id="now-central"></strong></p>
+            </div>
+
+            <dl class="facts">
+              <div>
+                <dt>Picco stimato</dt>
+                <dd id="peak"></dd>
+              </div>
+              <div>
+                <dt>Sotto 0,5 g/L <small>ipotetico, scenario prudente</small></dt>
+                <dd id="below"></dd>
+              </div>
+              <div>
+                <dt>Smaltimento completo <small>scenario prudente</small></dt>
+                <dd id="cleared"></dd>
+              </div>
+              <div>
+                <dt>Totale bevuto</dt>
+                <dd id="total"></dd>
+              </div>
+            </dl>
+
+            <div class="chart-wrap">
+              <canvas id="chart" role="img" aria-label="Grafico del tasso alcolemico stimato nel tempo"></canvas>
+            </div>
+            <ul class="chart-legend" aria-hidden="true">
+              <li><span class="sw sw-line"></span>stima centrale</li>
+              <li><span class="sw sw-band"></span>intervallo di incertezza</li>
+              <li><span class="sw sw-limit"></span><span id="legend-limit">limite 0,5 g/L</span></li>
+              <li><span class="sw sw-now"></span>adesso</li>
+            </ul>
+          </div>
+
+          <p class="warning" role="note">
+            <strong>Stima indicativa, non sostituisce l’etilometro.</strong>
+            Non usarla per decidere se guidare.
+          </p>
+          <p class="note">
+            Per neopatentati (meno di 3 anni di patente) e conducenti professionali il limite è
+            <strong>0 g/L</strong>.
+          </p>
+        </section>
+      </aside>
+    </main>
+
+    <section class="how" aria-label="Come funziona">
+      <details class="card">
+        <summary>Come funziona</summary>
+        <div class="how-body">
+          <h3>1. Quanto alcol hai bevuto</h3>
+          <p>Per ogni drink si calcolano i grammi di alcol puro:</p>
+          <pre><code>grammi = millilitri × (gradi / 100) × 0,789</code></pre>
+          <p>
+            0,789 g/ml è la densità dell’etanolo. Un’unità alcolica (UA), secondo la convenzione
+            italiana, corrisponde a 12 g di alcol.
+          </p>
+
+          <h3>2. Come si distribuisce nel corpo</h3>
+          <p>
+            L’alcol si distribuisce nell’acqua del corpo. L’acqua corporea totale (TBW, in litri) è
+            stimata con le formule di Watson:
+          </p>
+          <pre><code>uomini: TBW = 2,447 − 0,09516 × età + 0,1074 × altezza + 0,3362 × peso
+donne:  TBW = −2,097 + 0,1069 × altezza + 0,2466 × peso</code></pre>
+          <p>Da qui si ricava il fattore di distribuzione di Widmark:</p>
+          <pre><code>r = TBW / (0,8 × peso)</code></pre>
+          <p>
+            dove 0,8 è la frazione d’acqua del sangue. Se tutto l’alcol entrasse nel sangue in un
+            istante, il tasso sarebbe <code>grammi / (r × peso)</code> g/L (formula di Widmark).
+          </p>
+
+          <h3>3. Assorbimento ed eliminazione nel tempo</h3>
+          <ul>
+            <li>
+              L’alcol si considera bevuto a ritmo costante tra l’orario di inizio e quello di fine.
+            </li>
+            <li>
+              Passa dallo stomaco al sangue in modo graduale (assorbimento di primo ordine), più in
+              fretta a stomaco vuoto (<code>ka = 3,0 h⁻¹</code>, picco tipico dopo circa 30–45
+              minuti) e più lentamente dopo un pasto (<code>ka = 1,2 h⁻¹</code>, picco tipico dopo
+              circa 1–1,5 ore). Sono valori indicativi: l’assorbimento varia molto da persona a
+              persona.
+            </li>
+            <li>
+              Il fegato elimina l’alcol a velocità circa costante, <code>β</code> grammi per litro
+              all’ora. La velocità varia tra le persone, tipicamente tra 0,10 e 0,20 g/L all’ora.
+            </li>
+          </ul>
+          <p>
+            La curva è calcolata minuto per minuto con tre valori di <code>β</code>: 0,20
+            (scenario ottimistico), 0,15 (centrale) e 0,10 (scenario pessimistico). La fascia nel
+            grafico è lo spazio tra i due estremi. Gli orari di discesa sotto 0,5 g/L e di
+            smaltimento completo usano sempre lo scenario pessimistico.
+          </p>
+
+          <h3>4. Limiti dei dati inseriti</h3>
+          <p>
+            Il calcolo viene eseguito solo per età tra 18 e 86 anni (la formula di Watson è stata
+            ricavata su adulti tra 17 e 86 anni), altezze tra 145 e 210 cm e pesi tra 40 e 150 kg.
+            Oltre questi valori la formula dell’acqua corporea perde affidabilità.
+          </p>
+
+          <h3>5. Cosa il modello non considera</h3>
+          <p>
+            Farmaci, malattie (in particolare del fegato), gravidanza, abitudine all’alcol, tipo di
+            bevanda (per esempio le bollicine accelerano l’assorbimento), metabolismo individuale.
+            Per questo la stima può discostarsi anche molto dal valore reale.
+          </p>
+
+          <h3>6. Limiti di legge in Italia</h3>
+          <ul>
+            <li>
+              <strong>Art. 186 del Codice della Strada</strong>: limite generale 0,5 g/L, con
+              sanzioni crescenti per le fasce 0,5–0,8, 0,8–1,5 e oltre 1,5 g/L.
+            </li>
+            <li>
+              <strong>Art. 186-bis</strong>: limite 0 g/L per chi ha meno di 21 anni, per i
+              neopatentati nei primi tre anni di patente e per i conducenti professionali.
+            </li>
+          </ul>
+
+          <h3>Fonti</h3>
+          <ul class="sources">
+            <li>
+              Widmark E.M.P. (1932). <em>Die theoretischen Grundlagen und die praktische
+              Verwendbarkeit der gerichtlich-medizinischen Alkoholbestimmung</em>.
+            </li>
+            <li>
+              Watson P.E., Watson I.D., Batt R.D. (1980). Total body water volumes for adult males
+              and females estimated from simple anthropometric measurements.
+              <em>Am J Clin Nutr</em> 33:27–39.
+              <a href="https://doi.org/10.1093/ajcn/33.1.27" rel="noopener" target="_blank">doi:10.1093/ajcn/33.1.27</a>
+            </li>
+            <li>
+              Jones A.W. (2010). Evidence-based survey of the elimination rates of ethanol from
+              blood with applications in forensic casework. <em>Forensic Sci Int</em> 200:1–20.
+            </li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <footer class="site-footer">
+      <p>
+        Progetto didattico. Nessun dato viene inviato a server o salvato: tutto il calcolo avviene
+        nel browser.
+      </p>
+    </footer>
+
+    <div class="sticky-bar" id="sticky-bar">
+      <div class="sticky-text">
+        <span class="sticky-label">Adesso</span>
+        <strong id="sticky-value"></strong>
+      </div>
+      <button type="button" id="sticky-button">Dettagli</button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

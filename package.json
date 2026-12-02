@@ -1,0 +1,23 @@
+{
+  "name": "stima-alcolemia",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Stima indicativa del tasso alcolemico (Widmark + Watson) calcolata interamente nel browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.2",
+    "chartjs-plugin-annotation": "^3.1.0"
+  }
+}
